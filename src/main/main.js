@@ -2,6 +2,7 @@
 // Flick AirPlay for Windows — main process.
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, globalShortcut, shell, nativeImage, Notification } = require('electron');
 const path = require('path');
+const os = require('os');
 const fs = require('fs');
 const { execFile } = require('child_process');
 
@@ -166,6 +167,7 @@ function setMiniPinned(pinned) {
     settings = settingsStore.update({ miniPinned: !!pinned }).settings;
   }
   log(`mini player ${pinned ? 'pinned' : 'unpinned'}`);
+  send('settings', settings);
   placeMini();
   applyMiniLayer();
   rebuildTrayMenu();
@@ -244,16 +246,34 @@ function openFull() {
 
 function closeFull() { if (fullWin && !fullWin.isDestroyed()) fullWin.close(); }
 
+/** Acrylic (Windows 11 22H2+, build 22621) is what gives the Liquid Glass look. */
+function glassSupported() {
+  if (process.platform !== 'win32') return false;
+  const build = Number(String(os.release()).split('.')[2] || 0);
+  return build >= 22621;
+}
+function glassOn() { return glassSupported() && settings.glass; }
+
+function applyGlass(win) {
+  if (!win || win.isDestroyed()) return;
+  const on = glassOn();
+  try { if (typeof win.setBackgroundMaterial === 'function') win.setBackgroundMaterial(on ? 'acrylic' : 'none'); } catch (e) { log(`glass: ${e.message}`); }
+  win.setBackgroundColor(on ? '#00000000' : '#0d1020');
+  win.webContents.send('glass', on);
+}
+
 function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
   settingsWin = new BrowserWindow({
-    width: 600,
-    height: 760,
-    minWidth: 480,
-    minHeight: 520,
+    width: 980,
+    height: 680,
+    minWidth: 760,
+    minHeight: 540,
     show: false,
-    autoHideMenuBar: true,
-    backgroundColor: '#15151a',
+    frame: false,
+    resizable: true,
+    backgroundColor: glassOn() ? '#00000000' : '#0d1020',
+    ...(glassOn() ? { backgroundMaterial: 'acrylic' } : {}),
     title: `${T.appName} — ${T.sTitle}`,
     icon: path.join(ASSETS, 'icon.png'),
     webPreferences,
@@ -511,9 +531,21 @@ ipcMain.handle('get-init', (e) => ({
   update: updater ? updater.snapshot() : { status: 'disabled', current: app.getVersion() },
   isFull: !!(fullWin && e.sender === fullWin.webContents),
   pinned: !!settings.miniPinned,
+  glass: glassOn(),
+  glassSupported: glassSupported(),
 }));
 ipcMain.handle('command', (_e, name) => command(name));
-ipcMain.handle('save-settings', async (_e, patch) => {
+ipcMain.handle('save-settings', async (_e, patchIn) => {
+  const patch = { ...(patchIn || {}) };
+  // pinning goes through the same path as the mini player's pin button
+  if ('miniPinned' in patch) {
+    if (!!patch.miniPinned !== !!settings.miniPinned) {
+      setMiniPinned(!!patch.miniPinned);
+      if (patch.miniPinned) showMini();
+    }
+    delete patch.miniPinned;
+  }
+  const glassBefore = settings.glass;
   const { settings: next, engineChanged } = settingsStore.update(patch);
   const langChanged = next.language !== settings.language;
   settings = next;
@@ -523,10 +555,14 @@ ipcMain.handle('save-settings', async (_e, patch) => {
   applyMiniLayer();
   updateMediaKeys(session.status !== 'idle');
   if (engineChanged) await restartEngine();
+  if (settings.glass !== glassBefore) applyGlass(settingsWin);
   if (langChanged) for (const w of allWindows()) w.webContents.reload();
+  else send('settings', settings);
   rebuildTrayMenu();
   return settings;
 });
+ipcMain.on('win-minimize', (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.minimize(); });
+ipcMain.on('win-close', (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.close(); });
 ipcMain.handle('restart-engine', () => restartEngine());
 ipcMain.handle('open-logs', () => shell.openPath(logDir));
 ipcMain.handle('update-check', () => (updater ? updater.check(true) : null));

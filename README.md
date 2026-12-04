@@ -52,8 +52,10 @@ Bonjour від Apple, iTunes та інші програми ставити **н�
 **Повтор екрана:** Пункт керування → «Повтор екрана» → твій ПК. Alt+Enter — вікно / весь екран.
 
 <p align="center">
-  <img src="docs/mini.png" width="410" alt="Мініплеєр">&nbsp;&nbsp;
-  <img src="docs/settings.png" width="300" alt="Налаштування">
+  <img src="docs/mini.png" width="410" alt="Мініплеєр">
+</p>
+<p align="center">
+  <img src="docs/settings.png" width="760" alt="Налаштування">
 </p>
 
 | Дія | Як |

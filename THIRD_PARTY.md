@@ -10,6 +10,8 @@ Flick AirPlay bundles the following open-source software in `resources/engine`:
 | libplist | LGPL-2.1+ | https://github.com/libimobiledevice/libplist |
 | OpenSSL | Apache-2.0 | https://www.openssl.org |
 
+The settings window uses the **Inter** typeface (`src/renderer/fonts/`), Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter), licensed under the SIL Open Font License 1.1.
+
 Binaries come from the MSYS2 UCRT64 repository; their license files are copied to
 `resources/engine/licenses`. The desktop app is built with Electron (MIT).
 
