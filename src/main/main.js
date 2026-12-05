@@ -252,7 +252,7 @@ function glassSupported() {
   const build = Number(String(os.release()).split('.')[2] || 0);
   return build >= 22621;
 }
-function glassOn() { return glassSupported() && settings.winStyle !== 'D'; }
+function glassOn() { return glassSupported() && !['D', 'E'].includes(settings.winStyle); }
 
 /**
  * Window build variants for the settings window (temporary test switch, the
@@ -261,10 +261,15 @@ function glassOn() { return glassSupported() && settings.winStyle !== 'D'; }
  *  B: frameless + transparent, acrylic
  *  C: native frame with hidden title bar, acrylic (0.4.1 behaviour)
  *  D: frameless, no thick frame, no acrylic (window paints itself)
+ *  E: transparent, self-drawn rounded corners and edge, no acrylic
+ *  F: like E, with acrylic behind
  */
 function settingsWindowStyle(v) {
   const glass = glassSupported() && v !== 'D';
   const material = glass ? { backgroundMaterial: 'acrylic', backgroundColor: '#00000000' } : { backgroundColor: '#0d1020' };
+  // E/F: transparent window, the page draws its own rounded shape and hairline edge
+  if (v === 'E') return { frame: false, transparent: true, thickFrame: false, resizable: false, maximizable: false, hasShadow: false, backgroundColor: '#00000000' };
+  if (v === 'F') return { frame: false, transparent: true, thickFrame: false, resizable: false, maximizable: false, ...material, backgroundColor: '#00000000' };
   if (v === 'B') return { frame: false, transparent: true, resizable: false, maximizable: false, ...material, backgroundColor: '#00000000' };
   if (v === 'C') return { titleBarStyle: 'hidden', resizable: true, minWidth: 760, minHeight: 540, ...material };
   return { frame: false, thickFrame: false, resizable: false, maximizable: false, ...material };   // A, D

@@ -21,7 +21,7 @@ const DEFAULTS = Object.freeze({
   audioSink: 'auto',
   autoUpdate: true,
   glass: true,                 // Windows 11 acrylic behind the settings window
-  winStyle: 'A',               // settings window build variant (A-D), temporary test switch            // install downloaded updates when the app quits
+  winStyle: 'E',               // settings window build variant, temporary test switch (E = self-drawn rounded window)            // install downloaded updates when the app quits
 });
 
 // Settings that require restarting the AirPlay engine when changed.
@@ -34,7 +34,7 @@ function sanitize(input) {
   }
   s.deviceName = String(s.deviceName).replace(/["\r\n\t]/g, '').trim().slice(0, 48) || DEFAULTS.deviceName;
   if (!['auto', 'uk', 'ru', 'en'].includes(s.language)) s.language = 'auto';
-  if (!['A', 'B', 'C', 'D'].includes(s.winStyle)) s.winStyle = 'A';
+  if (!['A', 'B', 'C', 'D', 'E', 'F'].includes(s.winStyle)) s.winStyle = 'E';
   s.miniAnchor = validAnchor(input && input.miniAnchor);
   if (!['auto', 'wasapi2sink', 'wasapisink', 'directsoundsink'].includes(s.audioSink)) s.audioSink = 'auto';
   return s;

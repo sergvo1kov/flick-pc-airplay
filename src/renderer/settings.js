@@ -24,6 +24,7 @@ const ICON = {
   let S = init.settings;
   document.documentElement.lang = init.lang;
   document.documentElement.classList.toggle('glass', !!init.glass);
+  document.documentElement.classList.toggle('own', ['E', 'F'].includes(S.winStyle));
   document.title = `Flick AirPlay — ${T.sTitle}`;
 
   for (const [id, key] of Object.entries({ navGeneral: 'sGeneral', navPlayer: 'sPlayer', navMedia: 'navMedia', navUpdates: 'sUpdates', sideLabel: 'sideLabel' })) $('#' + id).textContent = T[key];
@@ -172,7 +173,7 @@ const ICON = {
 
     const look = card();
     title(look, T.cardLook);
-    look.appendChild(row(T.sWinStyle, T.sWinStyleHint, seg('winStyle', ['A', 'B', 'C', 'D'].map((v) => ({ v, label: v })))));
+    look.appendChild(row(T.sWinStyle, T.sWinStyleHint, seg('winStyle', ['A', 'B', 'C', 'D', 'E', 'F'].map((v) => ({ v, label: v })))));
     g.appendChild(look);
   }
 
