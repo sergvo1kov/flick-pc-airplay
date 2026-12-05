@@ -252,7 +252,23 @@ function glassSupported() {
   const build = Number(String(os.release()).split('.')[2] || 0);
   return build >= 22621;
 }
-function glassOn() { return glassSupported() && settings.glass; }
+function glassOn() { return glassSupported() && settings.winStyle !== 'D'; }
+
+/**
+ * Window build variants for the settings window (temporary test switch, the
+ * acrylic edges look different per Windows build):
+ *  A: frameless, no thick frame (no resize-border band), acrylic
+ *  B: frameless + transparent, acrylic
+ *  C: native frame with hidden title bar, acrylic (0.4.1 behaviour)
+ *  D: frameless, no thick frame, no acrylic (window paints itself)
+ */
+function settingsWindowStyle(v) {
+  const glass = glassSupported() && v !== 'D';
+  const material = glass ? { backgroundMaterial: 'acrylic', backgroundColor: '#00000000' } : { backgroundColor: '#0d1020' };
+  if (v === 'B') return { frame: false, transparent: true, resizable: false, maximizable: false, ...material, backgroundColor: '#00000000' };
+  if (v === 'C') return { titleBarStyle: 'hidden', resizable: true, minWidth: 760, minHeight: 540, ...material };
+  return { frame: false, thickFrame: false, resizable: false, maximizable: false, ...material };   // A, D
+}
 
 function applyGlass(win) {
   if (!win || win.isDestroyed()) return;
@@ -267,16 +283,8 @@ function openSettings() {
   settingsWin = new BrowserWindow({
     width: 980,
     height: 680,
-    minWidth: 760,
-    minHeight: 540,
     show: false,
-    // Keep the native frame (rounded corners, shadow, invisible resize border) and
-    // only hide the title bar: a fully frameless window with acrylic paints the
-    // resize border as a visible band around the edges.
-    titleBarStyle: 'hidden',
-    resizable: true,
-    backgroundColor: glassOn() ? '#00000000' : '#0d1020',
-    ...(glassOn() ? { backgroundMaterial: 'acrylic' } : {}),
+    ...settingsWindowStyle(settings.winStyle),
     title: `${T.appName} — ${T.sTitle}`,
     icon: path.join(ASSETS, 'icon.png'),
     webPreferences,
@@ -549,6 +557,7 @@ ipcMain.handle('save-settings', async (_e, patchIn) => {
     delete patch.miniPinned;
   }
   const glassBefore = settings.glass;
+  if ('winStyle' in patch) log(`settings window style -> ${patch.winStyle}`);
   const { settings: next, engineChanged } = settingsStore.update(patch);
   const langChanged = next.language !== settings.language;
   settings = next;
@@ -559,6 +568,11 @@ ipcMain.handle('save-settings', async (_e, patchIn) => {
   updateMediaKeys(session.status !== 'idle');
   if (engineChanged) await restartEngine();
   if (settings.glass !== glassBefore) applyGlass(settingsWin);
+  if ('winStyle' in patch && settingsWin && !settingsWin.isDestroyed()) {
+    // rebuild the settings window in the chosen variant, right after this reply
+    const w = settingsWin;
+    setTimeout(() => { const b = w.getBounds(); w.once('closed', () => { openSettings(); if (settingsWin) settingsWin.setPosition(b.x, b.y); }); w.close(); }, 150);
+  }
   if (langChanged) for (const w of allWindows()) w.webContents.reload();
   else send('settings', settings);
   rebuildTrayMenu();

@@ -172,11 +172,7 @@ const ICON = {
 
     const look = card();
     title(look, T.cardLook);
-    if (init.glassSupported) {
-      look.appendChild(row(T.sGlass, T.sGlassHint, toggle('glass')));
-    } else {
-      look.appendChild(row(T.sGlass, T.sGlassUnsupported, null));
-    }
+    look.appendChild(row(T.sWinStyle, T.sWinStyleHint, seg('winStyle', ['A', 'B', 'C', 'D'].map((v) => ({ v, label: v })))));
     g.appendChild(look);
   }
 
@@ -301,27 +297,36 @@ const ICON = {
     displaySelect.refill(displayOptions(fresh.displays));
   });
 
-  /* ---------------- navigation ---------------- */
-  function moveIndicator() {
-    const a = $('.nav-item.active');
-    $('#navIndicator').style.transform = `translateY(${a ? a.offsetTop : 0}px)`;
+  /* ---------------- navigation: one long scroll, the sidebar is a table of contents ---------------- */
+  const scroller = $('#page');
+  const sections = $$('.section', scroller);
+  function setActive(name) {
+    const btn = $(`.nav-item[data-page="${name}"]`);
+    if (!btn || btn.classList.contains('active')) return;
+    $$('.nav-item').forEach((b) => b.classList.toggle('active', b === btn));
+    $('#navIndicator').style.transform = `translateY(${btn.offsetTop}px)`;
   }
-  function go(page) {
-    if (!$('#page-' + page)) page = 'general';
-    $$('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
-    $$('.page').forEach((p) => {
-      const on = p.id === 'page-' + page;
-      p.hidden = !on;
-      p.classList.remove('enter');
-      if (on) { void p.offsetWidth; p.classList.add('enter'); }
-    });
-    moveIndicator();
-    try { localStorage.setItem('flick.settings.page', page); } catch (_) { /* storage off */ }
+  // scroll-spy: the section whose top passed the upper third of the view is the current one
+  let lockUntil = 0;
+  function spy() {
+    if (Date.now() < lockUntil) return;
+    const top = scroller.scrollTop;
+    let current = sections[0];
+    if (top + scroller.clientHeight >= scroller.scrollHeight - 4) current = sections[sections.length - 1];
+    else for (const s of sections) if (s.offsetTop - top <= scroller.clientHeight * 0.33) current = s;
+    setActive(current.id.replace('page-', ''));
+  }
+  scroller.addEventListener('scroll', () => requestAnimationFrame(spy), { passive: true });
+  function go(name, smooth = true) {
+    const s = $('#page-' + name) || sections[0];
+    setActive(s.id.replace('page-', ''));
+    lockUntil = smooth ? Date.now() + 700 : 0;     // don't let the spy fight the smooth scroll
+    scroller.scrollTo({ top: s.offsetTop - 4, behavior: smooth ? 'smooth' : 'auto' });
   }
   $$('.nav-item').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
-  let start = init.page || 'general';
-  if (!init.page) { try { start = localStorage.getItem('flick.settings.page') || 'general'; } catch (_) { /* storage off */ } }
-  go(start);
+  $('#navIndicator').style.transform = `translateY(${$('.nav-item.active').offsetTop}px)`;
+  scroller.classList.add('enter');
+  if (init.page) go(init.page, false);
 
   /* pointer-following light on glass */
   document.addEventListener('pointermove', (e) => {

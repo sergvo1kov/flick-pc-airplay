@@ -140,6 +140,9 @@ html:not(.glass) .ambient { background: transparent; }
 .page::-webkit-scrollbar-track { margin: 22px 0 26px; }
 .page::-webkit-scrollbar-thumb { background: rgba(var(--ink), 0.16); border-radius: 99px; }
 .page::-webkit-scrollbar-thumb:hover { background: rgba(var(--ink), 0.28); }
+.page { scroll-behavior: smooth; }
+.section + .section { margin-top: 22px; }
+.section:last-child { min-height: calc(100% - 40px); }   /* the last section can scroll up to the top */
 .page.enter { animation: pageIn 0.55s var(--spring) both; }
 @keyframes pageIn { from { transform: translateY(12px); opacity: 0.4; } }
 .page.enter .stagger > * { animation: rise 0.7s var(--spring) both; }
