@@ -2,7 +2,6 @@
 // Flick AirPlay for Windows — main process.
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, globalShortcut, shell, nativeImage, Notification } = require('electron');
 const path = require('path');
-const os = require('os');
 const fs = require('fs');
 const { execFile } = require('child_process');
 
@@ -246,50 +245,23 @@ function openFull() {
 
 function closeFull() { if (fullWin && !fullWin.isDestroyed()) fullWin.close(); }
 
-/** Acrylic (Windows 11 22H2+, build 22621) is what gives the Liquid Glass look. */
-function glassSupported() {
-  if (process.platform !== 'win32') return false;
-  const build = Number(String(os.release()).split('.')[2] || 0);
-  return build >= 22621;
-}
-function glassOn() { return glassSupported() && !['D', 'E'].includes(settings.winStyle); }
-
-/**
- * Window build variants for the settings window (temporary test switch, the
- * acrylic edges look different per Windows build):
- *  A: frameless, no thick frame (no resize-border band), acrylic
- *  B: frameless + transparent, acrylic
- *  C: native frame with hidden title bar, acrylic (0.4.1 behaviour)
- *  D: frameless, no thick frame, no acrylic (window paints itself)
- *  E: transparent, self-drawn rounded corners and edge, no acrylic
- *  F: like E, with acrylic behind
- */
-function settingsWindowStyle(v) {
-  const glass = glassSupported() && v !== 'D';
-  const material = glass ? { backgroundMaterial: 'acrylic', backgroundColor: '#00000000' } : { backgroundColor: '#0d1020' };
-  // E/F: transparent window, the page draws its own rounded shape and hairline edge
-  if (v === 'E') return { frame: false, transparent: true, thickFrame: false, resizable: false, maximizable: false, hasShadow: false, backgroundColor: '#00000000' };
-  if (v === 'F') return { frame: false, transparent: true, thickFrame: false, resizable: false, maximizable: false, ...material, backgroundColor: '#00000000' };
-  if (v === 'B') return { frame: false, transparent: true, resizable: false, maximizable: false, ...material, backgroundColor: '#00000000' };
-  if (v === 'C') return { titleBarStyle: 'hidden', resizable: true, minWidth: 760, minHeight: 540, ...material };
-  return { frame: false, thickFrame: false, resizable: false, maximizable: false, ...material };   // A, D
-}
-
-function applyGlass(win) {
-  if (!win || win.isDestroyed()) return;
-  const on = glassOn();
-  try { if (typeof win.setBackgroundMaterial === 'function') win.setBackgroundMaterial(on ? 'acrylic' : 'none'); } catch (e) { log(`glass: ${e.message}`); }
-  win.setBackgroundColor(on ? '#00000000' : '#0d1020');
-  win.webContents.send('glass', on);
-}
-
 function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
   settingsWin = new BrowserWindow({
     width: 980,
     height: 680,
     show: false,
-    ...settingsWindowStyle(settings.winStyle),
+    // Transparent and frameless: the page draws its own rounded corners and
+    // hairline edge. (Native acrylic left the content square past Windows'
+    // rounded border on this Windows build.)
+    frame: false,
+    transparent: true,
+    thickFrame: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    hasShadow: false,
+    backgroundColor: '#00000000',
     title: `${T.appName} — ${T.sTitle}`,
     icon: path.join(ASSETS, 'icon.png'),
     webPreferences,
@@ -547,8 +519,6 @@ ipcMain.handle('get-init', (e) => ({
   update: updater ? updater.snapshot() : { status: 'disabled', current: app.getVersion() },
   isFull: !!(fullWin && e.sender === fullWin.webContents),
   pinned: !!settings.miniPinned,
-  glass: glassOn(),
-  glassSupported: glassSupported(),
 }));
 ipcMain.handle('command', (_e, name) => command(name));
 ipcMain.handle('save-settings', async (_e, patchIn) => {
@@ -561,8 +531,6 @@ ipcMain.handle('save-settings', async (_e, patchIn) => {
     }
     delete patch.miniPinned;
   }
-  const glassBefore = settings.glass;
-  if ('winStyle' in patch) log(`settings window style -> ${patch.winStyle}`);
   const { settings: next, engineChanged } = settingsStore.update(patch);
   const langChanged = next.language !== settings.language;
   settings = next;
@@ -572,12 +540,6 @@ ipcMain.handle('save-settings', async (_e, patchIn) => {
   applyMiniLayer();
   updateMediaKeys(session.status !== 'idle');
   if (engineChanged) await restartEngine();
-  if (settings.glass !== glassBefore) applyGlass(settingsWin);
-  if ('winStyle' in patch && settingsWin && !settingsWin.isDestroyed()) {
-    // rebuild the settings window in the chosen variant, right after this reply
-    const w = settingsWin;
-    setTimeout(() => { const b = w.getBounds(); w.once('closed', () => { openSettings(); if (settingsWin) settingsWin.setPosition(b.x, b.y); }); w.close(); }, 150);
-  }
   if (langChanged) for (const w of allWindows()) w.webContents.reload();
   else send('settings', settings);
   rebuildTrayMenu();

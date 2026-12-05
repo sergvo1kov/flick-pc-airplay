@@ -24,7 +24,6 @@ contextBridge.exposeInMainWorld('flick', {
   winMinimize: () => ipcRenderer.send('win-minimize'),
   winClose: () => ipcRenderer.send('win-close'),
   onSettings: (cb) => on('settings', cb),
-  onGlass: (cb) => on('glass', cb),
   dragStart: () => ipcRenderer.send('mini-drag-start'),
   dragMove: (dx, dy) => ipcRenderer.send('mini-drag-move', { dx, dy }),
   dragEnd: () => ipcRenderer.send('mini-drag-end'),

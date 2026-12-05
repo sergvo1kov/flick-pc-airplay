@@ -23,8 +23,6 @@ const ICON = {
   const T = init.strings;
   let S = init.settings;
   document.documentElement.lang = init.lang;
-  document.documentElement.classList.toggle('glass', !!init.glass);
-  document.documentElement.classList.toggle('own', ['E', 'F'].includes(S.winStyle));
   document.title = `Flick AirPlay — ${T.sTitle}`;
 
   for (const [id, key] of Object.entries({ navGeneral: 'sGeneral', navPlayer: 'sPlayer', navMedia: 'navMedia', navUpdates: 'sUpdates', sideLabel: 'sideLabel' })) $('#' + id).textContent = T[key];
@@ -171,10 +169,7 @@ const ICON = {
     engineCard.appendChild(btns);
     g.appendChild(engineCard);
 
-    const look = card();
-    title(look, T.cardLook);
-    look.appendChild(row(T.sWinStyle, T.sWinStyleHint, seg('winStyle', ['A', 'B', 'C', 'D', 'E', 'F'].map((v) => ({ v, label: v })))));
-    g.appendChild(look);
+
   }
 
   // ---- Player
@@ -293,7 +288,6 @@ const ICON = {
   window.flick.onState((s) => { const changed = !player || s.status !== player.status || s.title !== player.title; player = s; if (changed) renderStatus(); });
   window.flick.onUpdate(renderUpdate);
   window.flick.onSettings && window.flick.onSettings(applySettings);
-  window.flick.onGlass && window.flick.onGlass((on) => document.documentElement.classList.toggle('glass', !!on));
   window.flick.onDisplaysChanged(async () => {
     const fresh = await window.flick.init();
     displaySelect.refill(displayOptions(fresh.displays));
