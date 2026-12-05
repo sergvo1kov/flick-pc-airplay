@@ -270,7 +270,10 @@ function openSettings() {
     minWidth: 760,
     minHeight: 540,
     show: false,
-    frame: false,
+    // Keep the native frame (rounded corners, shadow, invisible resize border) and
+    // only hide the title bar: a fully frameless window with acrylic paints the
+    // resize border as a visible band around the edges.
+    titleBarStyle: 'hidden',
     resizable: true,
     backgroundColor: glassOn() ? '#00000000' : '#0d1020',
     ...(glassOn() ? { backgroundMaterial: 'acrylic' } : {}),

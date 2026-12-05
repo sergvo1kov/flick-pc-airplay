@@ -133,11 +133,13 @@ html:not(.glass) .ambient { background: transparent; }
 
 /* ---------- pages ---------- */
 .main { position: relative; min-height: 0; }
-.page { position: absolute; inset: -12px -14px -14px -14px; overflow-y: auto; overflow-x: hidden; padding: 16px 18px 30px 14px;
+.page { position: absolute; inset: -12px -6px -14px -14px; overflow-y: auto; overflow-x: hidden; padding: 16px 10px 30px 14px;
 	-webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 22px), transparent 100%);
 	scrollbar-width: thin; scrollbar-color: rgba(var(--ink), 0.18) transparent; }
-.page::-webkit-scrollbar { width: 8px; }
+.page::-webkit-scrollbar { width: 6px; }
+.page::-webkit-scrollbar-track { margin: 22px 0 26px; }
 .page::-webkit-scrollbar-thumb { background: rgba(var(--ink), 0.16); border-radius: 99px; }
+.page::-webkit-scrollbar-thumb:hover { background: rgba(var(--ink), 0.28); }
 .page.enter { animation: pageIn 0.55s var(--spring) both; }
 @keyframes pageIn { from { transform: translateY(12px); opacity: 0.4; } }
 .page.enter .stagger > * { animation: rise 0.7s var(--spring) both; }
