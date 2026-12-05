@@ -42,8 +42,12 @@ test('updater: available -> downloading -> downloaded -> install', async () => {
   u.on('downloaded', (v) => { downloaded = v; });
   assert.equal(fake.autoDownload, true);
   assert.equal(fake.autoInstallOnAppQuit, true);
+  let installNow = null;
+  u.on('install-now', (v) => { installNow = v; });
   await u.check(true);
-  assert.deepEqual(seen, ['checking', 'checking', 'downloading', 'downloading:42', 'downloaded:100']);
+  // a manual check doesn't stop at "ready": it asks the app to install right away
+  assert.deepEqual(seen, ['checking', 'checking', 'downloading', 'downloading:42', 'downloaded:100', 'installing:100']);
+  assert.equal(installNow, '0.3.0');
   assert.equal(downloaded, '0.3.0');
   assert.equal(u.readyToInstall, true);
   // a second check while an update waits must not re-download
@@ -51,6 +55,19 @@ test('updater: available -> downloading -> downloaded -> install', async () => {
   assert.equal(fake.checks, 1);
   assert.equal(u.install(), true);
   assert.deepEqual(fake.installed, { silent: true, runAfter: true });
+});
+
+test('updater: background download waits; pressing Check afterwards installs at once', async () => {
+  const fake = new FakeAutoUpdater([['update-available', { version: '0.5.0' }], ['update-downloaded', { version: '0.5.0' }]]);
+  const u = new Updater({ autoUpdater: fake, enabled: true });
+  const installs = [];
+  u.on('install-now', (v) => installs.push(v));
+  await u.check(false);                 // background: download only
+  assert.equal(u.snapshot().status, 'downloaded');
+  assert.deepEqual(installs, []);
+  await u.check(true);                  // user presses Check
+  assert.deepEqual(installs, ['0.5.0']);
+  assert.equal(fake.checks, 1);         // nothing downloaded twice
 });
 
 test('updater: up to date, and errors only surface on manual checks', async () => {

@@ -669,6 +669,7 @@ app.whenReady().then(async () => {
     log,
   });
   updater.on('state', (st) => { send('update', st); rebuildTrayMenu(); });
+  updater.on('install-now', (v) => { log(`manual check: installing ${v} right away`); installUpdate(); });
   updater.on('downloaded', (v) => {
     if (updateNotified === v || !Notification.isSupported()) return;
     updateNotified = v;

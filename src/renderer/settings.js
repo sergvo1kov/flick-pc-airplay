@@ -272,6 +272,7 @@ const ICON = {
       disabled: T.upDisabled, idle: T.upIdle, checking: T.upChecking, uptodate: T.upLatest,
       downloading: fmt(T.upDownloading, { v: u.version, p: u.percent || 0 }),
       downloaded: fmt(T.upReady, { v: u.version }),
+      installing: fmt(T.upInstalling, { v: u.version }),
       error: fmt(T.upError, { error: u.error }),
     }[u.status] || '';
     const st = $('#upStatus');
@@ -280,7 +281,7 @@ const ICON = {
     $('#upBar').hidden = u.status !== 'downloading';
     $('#upFill').style.width = `${u.percent || 0}%`;
     $('#upCheck').hidden = u.status === 'downloaded';
-    $('#upCheck').disabled = ['disabled', 'checking', 'downloading'].includes(u.status);
+    $('#upCheck').disabled = ['disabled', 'checking', 'downloading', 'installing'].includes(u.status);
     $('#upInstall').hidden = u.status !== 'downloaded';
     $('#updBadge').hidden = u.status !== 'downloaded';
   }

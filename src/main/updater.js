@@ -44,6 +44,8 @@ class Updater extends EventEmitter {
     u.on('update-downloaded', (info) => {
       this._set({ status: 'downloaded', version: info.version, percent: 100 });
       this.emit('downloaded', info.version);
+      // the user pressed "Check": no second question, install right away
+      if (this.state.manual) this._installNow();
     });
     u.on('error', (err) => {
       const msg = String((err && err.message) || err).split('\n')[0].slice(0, 200);
@@ -72,8 +74,9 @@ class Updater extends EventEmitter {
 
   async check(manual = true) {
     if (this.state.status === 'disabled') return this.snapshot();
-    if (['checking', 'downloading', 'downloaded'].includes(this.state.status)) {
-      if (manual) this._set({ manual: true });
+    if (this.state.status === 'downloaded' && manual) { this._installNow(); return this.snapshot(); }
+    if (['checking', 'downloading', 'downloaded', 'installing'].includes(this.state.status)) {
+      if (manual) this._set({ manual: true });   // a running download will install when done
       return this.snapshot();
     }
     this._set({ manual, status: 'checking', error: '' });
@@ -86,9 +89,15 @@ class Updater extends EventEmitter {
     return this.snapshot();
   }
 
+  /** Ask the app to stop the engine and run the installer (it listens for 'install-now'). */
+  _installNow() {
+    this._set({ status: 'installing' });
+    this.emit('install-now', this.state.version);
+  }
+
   setAutoInstall(on) { if (this.u && this.state.status !== 'disabled') this.u.autoInstallOnAppQuit = !!on; }
 
-  get readyToInstall() { return this.state.status === 'downloaded'; }
+  get readyToInstall() { return this.state.status === 'downloaded' || this.state.status === 'installing'; }
 
   /** Caller must stop the engine first (installer replaces uxplay.exe). */
   install() {
